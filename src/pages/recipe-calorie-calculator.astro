@@ -35,7 +35,7 @@ const faqs: FaqItem[] = [
       </div>
       <div id="ingredients" class="mb-4 space-y-2"></div>
       <button type="button" id="add-ingredient" class="mb-5 inline-flex h-10 items-center justify-center rounded-full border border-hairline px-4 text-sm font-medium text-body transition-colors hover:text-ink">Add ingredient</button>
-      <button type="button" id="calculate-btn" class="inline-flex h-12 w-full items-center justify-center rounded-full bg-ink text-base font-medium text-canvas transition-all hover:opacity-90 active:scale-[0.99]">Calculate Recipe Calories</button>
+      <button type="submit" id="calc-btn" class="inline-flex h-12 w-full items-center justify-center rounded-full bg-ink text-base font-medium text-canvas transition-all hover:opacity-90 active:scale-[0.99]">Calculate Recipe Calories</button>
     </form>
 
     <div class="space-y-5">
@@ -161,8 +161,8 @@ const faqs: FaqItem[] = [
     </div>
 
     <Sources sources={[
-      { label:"USDA FoodData Central � nutrition data", href:"https://fdc.nal.usda.gov/" },
-      { label:"Academy of Nutrition and Dietetics � How to Count Calories", href:"https://www.niddk.nih.gov/health-information/weight-management/myplate-mywins" },
+      { label:"USDA FoodData Central — nutrition data", href:"https://fdc.nal.usda.gov/" },
+      { label:"Academy of Nutrition and Dietetics — How to Count Calories", href:"https://www.niddk.nih.gov/health-information/weight-management/myplate-mywins" },
     ]} />
   </Fragment>
 </CalculatorLayout>
@@ -177,7 +177,7 @@ const faqs: FaqItem[] = [
       isDirty = true;
       const box = $("result-box");
       if (box) box.classList.add("opacity-40", "grayscale");
-      const btn = $("calculate-btn");
+      const btn = $("calc-btn");
       if (btn) btn.classList.add("is-dirty");
     }
 
@@ -193,7 +193,7 @@ const faqs: FaqItem[] = [
     function addRow(name ="", calories ="") {
       const row = document.createElement("div");
       row.className ="grid grid-cols-[1fr_120px_auto] gap-2 items-center";
-      row.innerHTML = `<input class="ing-name w-full h-10 rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink placeholder:text-mute focus:border-brand focus:outline-none" value="${name}" placeholder="Ingredient" /><input class="ing-cal w-full h-10 rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink placeholder:text-mute focus:border-brand focus:outline-none" inputmode="numeric" value="${calories}" placeholder="Calories" /><button type="button" class="remove-row inline-flex h-10 w-10 items-center justify-center rounded-full border border-hairline text-body hover:text-ink">×</button>`;
+      row.innerHTML = `<input class="ing-name w-full h-10 rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink placeholder:text-mute focus:border-brand focus:outline-none" value="${name}" placeholder="Ingredient" /><input class="ing-cal w-full h-10 rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink placeholder:text-mute focus:border-brand focus:outline-none" inputmode="numeric" value="${calories}" placeholder="Calories" /><button type="button" class="remove-row inline-flex h-10 w-10 items-center justify-center rounded-full border border-hairline text-body hover:text-ink" aria-label="Remove ingredient">×</button>`;
       $("ingredients").appendChild(row);
       row.querySelector(".remove-row")?.addEventListener("click", () => { row.remove(); render(); });
     }
@@ -209,6 +209,8 @@ const faqs: FaqItem[] = [
       return out;
     }
 
+    const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+
     function render() {
       clearDirty();
       const servings = parseFloat(($("servings") as HTMLInputElement).value) || 1;
@@ -217,17 +219,17 @@ const faqs: FaqItem[] = [
       const perServing = servings > 0 ? Math.round(total / servings) : total;
       $("recipe-total").textContent = total.toLocaleString("en-US");
       $("recipe-per").textContent = perServing.toLocaleString("en-US");
-      $("recipe-table").innerHTML = ingredients.map((i) => `<tr class="border-b border-hairline last:border-0"><td class="px-5 py-2.5 text-body">${i.name}</td><td class="px-5 py-2.5 text-right text-mute tabular-nums">${i.calories.toLocaleString("en-US")}</td></tr>`).join("");
+      $("recipe-table").innerHTML = ingredients.map((i) => `<tr class="border-b border-hairline last:border-0"><td class="px-5 py-2.5 text-body">${esc(i.name)}</td><td class="px-5 py-2.5 text-right text-mute tabular-nums">${i.calories.toLocaleString("en-US")}</td></tr>`).join("");
     }
 
-    $("add-ingredient")?.addEventListener("click", () => addRow());
-    $("calculate-btn")?.addEventListener("click", render);
+    $("add-ingredient")?.addEventListener("click", () => { addRow(); markDirty(); });
     const form = $("calc-form") as HTMLFormElement;
     form.addEventListener("input", markDirty);
     form.addEventListener("submit", (e) => { e.preventDefault(); render(); });
     addRow("Chicken breast","165");
     addRow("Rice (cooked)","130");
     addRow("Broccoli","55");
+    render();
   }
 </script>
 
