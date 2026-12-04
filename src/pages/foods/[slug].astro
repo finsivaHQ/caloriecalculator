@@ -124,7 +124,7 @@ const faqSchema = {"@context":"https://schema.org","@type":"FAQPage","mainEntity
 };
 ---
 
-<Layout title={title} description={description} path={`/foods/${food.slug}/`}>
+<Layout title={title} description={description} path={`/foods/${food.slug}/`} robots="noindex, follow">
   <script type="application/ld+json" set:html={JSON.stringify(faqSchema)} />
   <script type="application/ld+json" set:html={JSON.stringify(nutritionSchema)} />
 

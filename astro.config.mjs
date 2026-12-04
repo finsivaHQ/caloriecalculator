@@ -9,7 +9,8 @@ export default defineConfig({
   site: 'https://caloriecalculatorfree.com',
   trailingSlash: 'always',
   integrations: [sitemap({
-    customPages: []
+    customPages: [],
+    filter: (page) => !/^https:\/\/caloriecalculatorfree\.com\/foods\/.+/.test(page),
   })],
   prefetch: {
     prefetchAll: true,

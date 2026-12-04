@@ -1,6 +1,7 @@
 User-agent: *
 Allow: /
 Allow: /country/
+Allow: /country/spain/
 Allow: /country/spain/calculadora-de-calorias/
 Allow: /meal-calorie-calculator/
 Allow: /recipe-calorie-calculator/
@@ -9,15 +10,14 @@ Allow: /swimming-calories-calculator/
 Allow: /guides/
 Allow: /resources/
 Allow: /foods/
+
 Sitemap: https://caloriecalculatorfree.com/sitemap.xml
 Sitemap: https://caloriecalculatorfree.com/sitemap-index.xml
+
 # Google-specific
 User-agent: Googlebot
 Allow: /
+
 # Bing-specific
 User-agent: Bingbot
 Allow: /
-
-
-
-Allow: /country/spain/

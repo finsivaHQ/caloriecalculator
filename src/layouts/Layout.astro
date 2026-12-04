@@ -17,6 +17,7 @@ export interface Props { lang?: string; hreflangs?: {href: string, hreflang: str
   ogType?: "website" | "article";
   image?: string;
   noindex?: boolean;
+  robots?: string;
   exactTitle?: boolean;
   /** One or more JSON-LD structured-data objects. */
   jsonLd?: Record<string, any>[];
@@ -30,6 +31,7 @@ const {
   ogType = "website",
   image,
   noindex = false,
+  robots,
   exactTitle = false, lang = "en", hreflangs = [],
   jsonLd = [],
 } = Astro.props;
@@ -96,7 +98,7 @@ const resolvedEsLink = explicitEs || mappedEs || defaultEs;
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonicalUrlString} />
-    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    {(robots || noindex) && <meta name="robots" content={robots ?? "noindex, nofollow"} />}
     <meta name="theme-color" content={SITE.themeColor} />
 
     <!-- Open Graph -->

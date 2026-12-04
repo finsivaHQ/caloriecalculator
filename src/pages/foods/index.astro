@@ -41,7 +41,197 @@ const categories = Object.keys(foodsByCategory).sort();
       </p>
     </div>
 
-    <div class="prose prose-slate dark:prose-invert max-w-none mb-16">
+    <!-- Interactive Food Search & Category Filter -->
+    <section aria-label="Filter foods" class="bg-surface rounded-2xl border border-hairline p-5 sm:p-6 shadow-sm mb-12">
+      <div class="flex flex-col sm:flex-row sm:items-end gap-3 mb-4">
+        <div class="flex-1">
+          <label for="food-search" class="block text-sm font-bold text-ink mb-1.5">
+            Search Food Database ({foods.length} foods)
+          </label>
+          <input
+            id="food-search"
+            type="search"
+            autocomplete="off"
+            placeholder="Type a food or nutrient (e.g. chicken, oats, avocado)..."
+            aria-describedby="food-search-status"
+            class="w-full min-h-[44px] px-4 py-2.5 text-sm text-ink bg-canvas-soft border border-hairline rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          />
+        </div>
+        <button
+          id="food-clear-btn"
+          type="button"
+          hidden
+          class="min-h-[44px] px-4 py-2.5 text-sm font-semibold text-ink bg-canvas-soft-2 hover:bg-canvas-soft border border-hairline rounded-xl transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        >
+          Clear filter
+        </button>
+      </div>
+
+      <div class="flex flex-wrap gap-2 mb-3" role="group" aria-label="Filter by food category">
+        <button
+          type="button"
+          data-cat-btn="all"
+          aria-pressed="true"
+          class="min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold border transition-colors bg-brand text-white border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        >
+          All ({foods.length})
+        </button>
+        {categories.map((category) => (
+          <button
+            type="button"
+            data-cat-btn={category}
+            aria-pressed="false"
+            class="min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors bg-canvas-soft text-body border-hairline hover:border-brand/40 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          >
+            {category} ({foodsByCategory[category].length})
+          </button>
+        ))}
+      </div>
+
+      <p id="food-search-status" aria-live="polite" class="text-xs text-mute">
+        Showing all {foods.length} foods across {categories.length} categories.
+      </p>
+    </section>
+
+    <div id="food-empty-state" hidden class="text-center py-12 px-6 bg-surface rounded-2xl border border-hairline mb-12">
+      <p class="text-lg font-bold text-ink mb-2">No matching foods found</p>
+      <p class="text-sm text-mute mb-4">Try a simpler ingredient name or reset your category filter.</p>
+      <button
+        id="food-empty-reset"
+        type="button"
+        class="min-h-[40px] px-5 py-2 rounded-xl text-sm font-bold bg-brand text-white hover:bg-brand-hover transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+      >
+        Reset filters
+      </button>
+    </div>
+
+    <div id="food-directory" class="space-y-16">
+      {categories.map((category) => (
+        <section data-food-section={category}>
+          <div class="flex items-center gap-4 mb-8 border-b pb-4">
+            <h2 class="text-3xl font-bold text-ink">{category}</h2>
+            <span class="bg-canvas-soft-2 text-body text-sm font-bold px-3 py-1 rounded-full" data-section-count>
+              {foodsByCategory[category].length} items
+            </span>
+          </div>
+          
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {foodsByCategory[category].map((food) => (
+              <a
+                href={`/foods/${food.slug}/`}
+                data-food-card
+                data-name={food.name.toLowerCase()}
+                data-category={category}
+                data-desc={food.description.toLowerCase()}
+                class="block group h-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand rounded-2xl"
+              >
+                <div class="bg-surface p-6 rounded-2xl border border-hairline shadow-sm hover:shadow-lg transition-all group-hover:-translate-y-1 h-full flex flex-col justify-between">
+                  <div>
+                    <h3 class="text-xl font-bold text-ink mb-2 group-hover:text-brand transition-colors">{food.name}</h3>
+                    <p class="text-mute text-sm line-clamp-2 mb-4">{food.description}</p>
+                  </div>
+                  <div class="flex justify-between items-center pt-4 border-t border-hairline">
+                    <span class="font-black text-ink text-lg">{food.calories} <span class="text-sm text-mute font-normal">kcal</span></span>
+                    <span class="text-sm font-medium text-brand bg-brand-soft px-2 py-1 rounded-md">{food.protein}g Protein</span>
+                  </div>
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+
+    <script>
+      const searchInput = document.getElementById('food-search') as HTMLInputElement | null;
+      const clearBtn = document.getElementById('food-clear-btn') as HTMLButtonElement | null;
+      const emptyResetBtn = document.getElementById('food-empty-reset') as HTMLButtonElement | null;
+      const emptyState = document.getElementById('food-empty-state') as HTMLElement | null;
+      const statusEl = document.getElementById('food-search-status') as HTMLElement | null;
+      const catBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-cat-btn]'));
+      const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-food-section]'));
+      const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-food-card]'));
+
+      let activeCategory = 'all';
+      let announceTimer: number | undefined;
+
+      function applyFilter() {
+        const query = (searchInput?.value ?? '').trim().toLowerCase();
+        let visibleTotal = 0;
+
+        for (const section of sections) {
+          const secCat = section.getAttribute('data-food-section');
+          const sectionCards = Array.from(section.querySelectorAll<HTMLElement>('[data-food-card]'));
+          let visibleInSec = 0;
+
+          for (const card of sectionCards) {
+            const catMatch = activeCategory === 'all' || secCat === activeCategory;
+            const name = card.getAttribute('data-name') || '';
+            const desc = card.getAttribute('data-desc') || '';
+            const textMatch = !query || name.includes(query) || desc.includes(query) || (secCat || '').toLowerCase().includes(query);
+            const show = catMatch && textMatch;
+            card.hidden = !show;
+            if (show) {
+              visibleInSec++;
+              visibleTotal++;
+            }
+          }
+
+          section.hidden = visibleInSec === 0;
+          const countBadge = section.querySelector('[data-section-count]');
+          if (countBadge) {
+            countBadge.textContent = visibleInSec === 1 ? '1 item' : `${visibleInSec} items`;
+          }
+        }
+
+        const isFiltered = query.length > 0 || activeCategory !== 'all';
+        if (clearBtn) clearBtn.hidden = !isFiltered;
+        if (emptyState) emptyState.hidden = visibleTotal > 0;
+
+        if (statusEl) {
+          if (announceTimer !== undefined) window.clearTimeout(announceTimer);
+          announceTimer = window.setTimeout(() => {
+            statusEl.textContent = isFiltered
+              ? `Showing ${visibleTotal} of ${cards.length} foods.`
+              : `Showing all ${cards.length} foods across ${sections.length} categories.`;
+          }, 180);
+        }
+      }
+
+      function setActiveCategory(category: string) {
+        activeCategory = category;
+        for (const btn of catBtns) {
+          const isSelected = btn.getAttribute('data-cat-btn') === category;
+          btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+          btn.classList.toggle('bg-brand', isSelected);
+          btn.classList.toggle('text-white', isSelected);
+          btn.classList.toggle('border-brand', isSelected);
+          btn.classList.toggle('font-bold', isSelected);
+          btn.classList.toggle('bg-canvas-soft', !isSelected);
+          btn.classList.toggle('text-body', !isSelected);
+          btn.classList.toggle('border-hairline', !isSelected);
+          btn.classList.toggle('font-semibold', !isSelected);
+        }
+        applyFilter();
+      }
+
+      function resetAll() {
+        if (searchInput) searchInput.value = '';
+        setActiveCategory('all');
+        searchInput?.focus();
+      }
+
+      searchInput?.addEventListener('input', applyFilter);
+      for (const btn of catBtns) {
+        btn.addEventListener('click', () => {
+          setActiveCategory(btn.getAttribute('data-cat-btn') || 'all');
+        });
+      }
+      clearBtn?.addEventListener('click', resetAll);
+      emptyResetBtn?.addEventListener('click', resetAll);
+    </script>
+
+    <div class="prose prose-slate dark:prose-invert max-w-none mt-16 pt-16 border-t border-hairline">
       <h2>The Ultimate Guide to Food Calories, Nutrition, and Macronutrients</h2>
       <p>
         Navigating the complex world of nutrition can often feel overwhelming. With countless diets, varying nutritional advice, and misleading food labels, finding a reliable and scientific approach to what you eat is more important than ever. This guide is designed to demystify food calories and macronutrients, giving you the knowledge you need to make informed decisions about your diet.
@@ -117,36 +307,6 @@ const categories = Object.keys(foodsByCategory).sort();
       <p>
         Understanding energy density allows you to practice <em>volume eating</em>. Volume eating is a dietary strategy where you prioritize low-energy-density foods, allowing you to eat a physically large, satisfying volume of food while keeping your total calorie intake relatively low. This is an incredibly effective strategy for weight loss or maintenance because it physically fills your stomach, triggering stretch receptors that signal fullness to your brain, without breaking your calorie budget. By strategically combining low-energy-density foods (like vegetables) with moderate amounts of higher-energy-density proteins and healthy fats, you can build meals that are both highly satiating and nutritionally balanced.
       </p>
-    </div>
-
-    <div class="space-y-16">
-      {categories.map((category) => (
-        <section>
-          <div class="flex items-center gap-4 mb-8 border-b pb-4">
-            <h2 class="text-3xl font-bold text-ink">{category}</h2>
-            <span class="bg-canvas-soft-2 text-body text-sm font-bold px-3 py-1 rounded-full">
-              {foodsByCategory[category].length} items
-            </span>
-          </div>
-          
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {foodsByCategory[category].map((food) => (
-              <a href={`/foods/${food.slug}/`} class="block group h-full">
-                <div class="bg-surface p-6 rounded-2xl border border-hairline shadow-sm hover:shadow-lg transition-all group-hover:-translate-y-1 h-full flex flex-col justify-between">
-                  <div>
-                    <h3 class="text-xl font-bold text-ink mb-2 group-hover:text-brand transition-colors">{food.name}</h3>
-                    <p class="text-mute text-sm line-clamp-2 mb-4">{food.description}</p>
-                  </div>
-                  <div class="flex justify-between items-center pt-4 border-t border-hairline">
-                    <span class="font-black text-ink text-lg">{food.calories} <span class="text-sm text-mute font-normal">kcal</span></span>
-                    <span class="text-sm font-medium text-brand bg-brand-soft px-2 py-1 rounded-md">{food.protein}g Protein</span>
-                  </div>
-                </div>
-              </a>
-            ))}
-          </div>
-        </section>
-      ))}
     </div>
 
     <div class="prose prose-slate dark:prose-invert max-w-none mt-16 border-t pt-16">
